@@ -233,26 +233,14 @@ export const renderAppContent = (
 
     // Handle specific item navigation from search
     if (navigateTo && config.baseType === 'file-explorer') {
-        const { app, data, folderPath } = navigateTo;
-
-        if (data) {
-            content = (
-                <ItemDetailContent
-                    type={app}
-                    data={data}
-                    category={folderPath || defaultCategory}
-                />
-            );
-            Icon = config.icon;
-        } else {
-            content = (
-                <FileExplorerContent
-                    portfolioData={portfolioData}
-                    defaultCategory={defaultCategory || config.defaultCategory || 'public'}
-                    navigateTo={navigateTo}
-                />
-            );
-        }
+        content = (
+            <FileExplorerContent
+                portfolioData={portfolioData}
+                defaultCategory={defaultCategory || config.defaultCategory || 'public'}
+                navigateTo={navigateTo}
+            />
+        );
+        Icon = FaFolder;
     } else if (config.baseType === 'file-explorer') {
         content = (
             <FileExplorerContent

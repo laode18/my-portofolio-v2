@@ -16,37 +16,28 @@ import {
 import FileModal from './FileModal';
 
 // Icon Folder untuk Skill Categories
-const SkillFolderIcon = ({ name, color = '#fbbf24' }) => {
-    const safeId = name?.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
-
-    return (
-        <svg width="48" height="48" viewBox="0 0 52 52" aria-hidden="true">
-            <defs>
-                <linearGradient id={`grad-${safeId}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.9" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0.6" />
-                </linearGradient>
-            </defs>
-            <path
-                d="M6 10a2 2 0 012-2h8.5a2 2 0 011.4.6l3.2 3.2a2 2 0 001.4.6H44a2 2 0 012 2v26a2 2 0 01-2 2H8a2 2 0 01-2-2V10z"
-                fill={`url(#grad-${safeId})`}
-                stroke={color}
-                strokeWidth="1.5"
-            />
-            <text
-                x="26"
-                y="38"
-                textAnchor="middle"
-                fontSize="8"
-                fill="#1f2937"
-                fontWeight="600"
-                fontFamily="Segoe UI"
-            >
-                {name?.charAt(0)}
-            </text>
-        </svg>
-    );
-};
+const SkillFolderIcon = ({ name, color = '#fbbf24' }) => (
+    <svg width="48" height="48" viewBox="0 0 52 52" aria-hidden="true">
+        <path
+            d="M6 10a2 2 0 012-2h8.5a2 2 0 011.4.6l3.2 3.2a2 2 0 001.4.6H44a2 2 0 012 2v26a2 2 0 01-2 2H8a2 2 0 01-2-2V10z"
+            fill={color}
+            fillOpacity="0.85" // ← Ganti gradient dengan opacity
+            stroke={color}
+            strokeWidth="1.5"
+        />
+        <text
+            x="26"
+            y="38"
+            textAnchor="middle"
+            fontSize="8"
+            fill="#1f2937"
+            fontWeight="600"
+            fontFamily="Segoe UI"
+        >
+            {name?.charAt(0)}
+        </text>
+    </svg>
+);
 
 const SkillItemIcon = ({ name, color = '#0078d7', image }) => (
     <svg width="48" height="48" viewBox="0 0 52 52" aria-hidden="true">
@@ -1549,7 +1540,7 @@ const FileExplorerContent = ({
                         gap: 5,
                         width: isMobile ? (isSearchMode ? '100%' : 32) : 155,
                         flexShrink: 0,
-                        transition: 'all 0.2s',
+                        transition: 'width 0.2s ease, border-color 0.2s ease',
                         order: isMobile ? 0 : 1,
                     }}
                 >
@@ -1683,7 +1674,7 @@ const FileExplorerContent = ({
                 {/* Sidebar Overlay for Mobile */}
                 {isMobile && showSidebar && (
                     <div
-                        onClick={() => setShowSidebar(false)}
+                        onClick={() => isMobile && showSidebar && setShowSidebar(false)}
                         style={{
                             position: 'absolute',
                             top: 0,
@@ -1692,6 +1683,9 @@ const FileExplorerContent = ({
                             bottom: 0,
                             background: 'rgba(0,0,0,0.3)',
                             zIndex: 10,
+                            opacity: isMobile && showSidebar ? 1 : 0,
+                            pointerEvents: isMobile && showSidebar ? 'auto' : 'none',
+                            transition: 'opacity 0.2s ease',
                         }}
                     />
                 )}
@@ -1706,11 +1700,17 @@ const FileExplorerContent = ({
                         overflowY: 'auto',
                         flexShrink: 0,
                         position: isMobile ? 'absolute' : 'relative',
-                        left: isMobile ? (showSidebar ? 0 : -200) : 0,
+                        left: 0,
                         top: 0,
                         bottom: 0,
                         zIndex: isMobile ? 11 : 1,
-                        transition: 'left 0.3s ease',
+                        transform: isMobile
+                            ? showSidebar
+                                ? 'translateX(0)'
+                                : 'translateX(-100%)'
+                            : 'none',
+                        transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                        willChange: 'transform',
                         boxShadow: isMobile && showSidebar ? '2px 0 8px rgba(0,0,0,0.1)' : 'none',
                     }}
                     role="navigation"
@@ -1753,15 +1753,24 @@ const FileExplorerContent = ({
                                             transition: 'background 0.1s',
                                             userSelect: 'none',
                                         }}
-                                        onMouseEnter={(e) => {
-                                            if (!isActive)
-                                                e.currentTarget.style.background =
-                                                    'rgba(0,0,0,0.05)';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            if (!isActive)
-                                                e.currentTarget.style.background = 'transparent';
-                                        }}
+                                        onMouseEnter={
+                                            !isMobile
+                                                ? (e) => {
+                                                      if (!isActive)
+                                                          e.currentTarget.style.background =
+                                                              'rgba(0,0,0,0.05)';
+                                                  }
+                                                : undefined
+                                        }
+                                        onMouseLeave={
+                                            !isMobile
+                                                ? (e) => {
+                                                      if (!isActive)
+                                                          e.currentTarget.style.background =
+                                                              'transparent';
+                                                  }
+                                                : undefined
+                                        }
                                         role="button"
                                         aria-pressed={isActive}
                                     >
@@ -1785,15 +1794,16 @@ const FileExplorerContent = ({
                 {/* Main area */}
                 <motion.div
                     key={`${activeSidebar}-${skillsCurrentFolder}-${projectsCurrentCategory}-${projectsCurrentProject}-${experienceCurrentFolder}`}
-                    initial={{ opacity: 0.8, y: 10 }}
+                    initial={isMobile ? { opacity: 0.9 } : { opacity: 0.8, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.15 }}
+                    transition={{ duration: isMobile ? 0.05 : 0.15, ease: [0.4, 0, 0.2, 1] }}
                     style={{
                         flex: 1,
                         padding: isMobile ? 8 : 10,
                         overflowY: 'auto',
                         background: 'white',
                         minWidth: 0,
+                        willChange: 'transform, opacity',
                     }}
                     role="main"
                     aria-label="File list"
@@ -1926,7 +1936,8 @@ const FileExplorerContent = ({
                                             background: isSel
                                                 ? 'rgba(0,120,215,0.12)'
                                                 : 'transparent',
-                                            transition: 'background 0.1s, border-color 0.1s',
+                                            transition:
+                                                'background-color 0.1s ease, border-color 0.1s ease',
                                             userSelect: 'none',
                                         }}
                                         onMouseEnter={(e) => {

@@ -31,12 +31,11 @@ const getFileIcon = (category) => {
 
 function searchPortfolio(portfolioData, query) {
     if (!query || query.trim().length < 2) return [];
-
     const q = query.toLowerCase().trim();
     const results = [];
     let idCounter = 0;
 
-    // Search About
+    // 1. Search About (Mencari di seluruh teks bio/deskripsi)
     if (portfolioData?.about) {
         const about = portfolioData.about;
         const searchableText =
@@ -56,11 +55,11 @@ function searchPortfolio(portfolioData, query) {
         }
     }
 
-    // Search Resume
+    // 2. Search Resume
     if (portfolioData?.resume) {
         const resume = portfolioData.resume;
-        const searchableText = `${resume.name || ''} ${resume.title || ''} cv resume`.toLowerCase();
-
+        const searchableText =
+            `${resume.name || ''} ${resume.title || ''} cv resume dokumen lamaran`.toLowerCase();
         if (searchableText.includes(q)) {
             results.push({
                 id: `result-${idCounter++}`,
@@ -73,15 +72,13 @@ function searchPortfolio(portfolioData, query) {
         }
     }
 
-    // Search Skills
+    // 3. Search Skills (Mencari nama, deskripsi, level, dan kategori folder)
     if (portfolioData?.skills) {
         Object.entries(portfolioData.skills).forEach(([category, skills]) => {
             if (!Array.isArray(skills)) return;
-
             skills.forEach((skill) => {
                 const searchableText =
                     `${skill.name || ''} ${skill.description || ''} ${skill.level || ''} ${category}`.toLowerCase();
-
                 if (searchableText.includes(q)) {
                     results.push({
                         id: `result-${idCounter++}`,
@@ -96,22 +93,21 @@ function searchPortfolio(portfolioData, query) {
         });
     }
 
-    // Search Projects
+    // 4. Search Projects (DITAMBAHKAN: slug, year, agar pencarian tahun atau slug akurat)
     if (portfolioData?.projects) {
         Object.entries(portfolioData.projects).forEach(([category, projects]) => {
             if (!Array.isArray(projects)) return;
-
             projects.forEach((project) => {
                 const techString = Array.isArray(project.tech) ? project.tech.join(' ') : '';
                 const searchableText =
-                    `${project.name || ''} ${project.description || ''} ${techString} ${category}`.toLowerCase();
+                    `${project.name || ''} ${project.slug || ''} ${project.description || ''} ${techString} ${project.year || ''} ${category}`.toLowerCase();
 
                 if (searchableText.includes(q)) {
                     results.push({
                         id: `result-${idCounter++}`,
                         category: 'Projects',
                         name: project.name,
-                        subtitle: `${category}${project.tech?.length ? ` · ${project.tech.slice(0, 2).join(', ')}` : ''}`,
+                        subtitle: `${category}${project.year ? ` (${project.year})` : ''} ${project.tech?.length ? `· ${project.tech.slice(0, 3).join(', ')}` : ''}`,
                         type: 'project',
                         data: { ...project, folderCategory: category },
                     });
@@ -120,22 +116,21 @@ function searchPortfolio(portfolioData, query) {
         });
     }
 
-    // Search Experience
+    // 5. Search Experience (DITAMBAHKAN: period, location, type, agar pencarian lokasi/waktu akurat)
     if (portfolioData?.experience) {
         Object.entries(portfolioData.experience).forEach(([category, experiences]) => {
             if (!Array.isArray(experiences)) return;
-
             experiences.forEach((exp) => {
                 const skillsString = Array.isArray(exp.skills) ? exp.skills.join(' ') : '';
                 const searchableText =
-                    `${exp.position || ''} ${exp.company || ''} ${exp.description || ''} ${skillsString} ${category}`.toLowerCase();
+                    `${exp.position || ''} ${exp.company || ''} ${exp.period || ''} ${exp.location || ''} ${exp.type || ''} ${exp.description || ''} ${skillsString} ${category}`.toLowerCase();
 
                 if (searchableText.includes(q)) {
                     results.push({
                         id: `result-${idCounter++}`,
                         category: 'Experience',
                         name: exp.position,
-                        subtitle: `${exp.company} · ${exp.period || category}`,
+                        subtitle: `${exp.company} · ${exp.period || category} · ${exp.location || ''}`,
                         type: 'experience',
                         data: { ...exp, folderCategory: category },
                     });
@@ -144,7 +139,7 @@ function searchPortfolio(portfolioData, query) {
         });
     }
 
-    // Search Education
+    // 6. Search Education (DITAMBAHKAN: period/year, gpa, agar pencarian nilai/tahun akurat)
     if (portfolioData?.education) {
         const edu = Array.isArray(portfolioData.education)
             ? portfolioData.education
@@ -152,14 +147,14 @@ function searchPortfolio(portfolioData, query) {
 
         edu.forEach((item) => {
             const searchableText =
-                `${item.degree || ''} ${item.institution || ''} ${item.description || ''}`.toLowerCase();
+                `${item.degree || ''} ${item.institution || ''} ${item.period || item.year || ''} ${item.gpa || ''} ${item.description || ''}`.toLowerCase();
 
             if (searchableText.includes(q)) {
                 results.push({
                     id: `result-${idCounter++}`,
                     category: 'Education',
                     name: item.degree || item.institution || 'Education',
-                    subtitle: `${item.institution || ''}${item.year ? ` · ${item.year}` : ''}`,
+                    subtitle: `${item.institution || ''}${item.period || item.year ? ` · ${item.period || item.year}` : ''}${item.gpa ? ` · IPK: ${item.gpa}` : ''}`,
                     type: 'education',
                     data: item,
                 });
@@ -167,13 +162,12 @@ function searchPortfolio(portfolioData, query) {
         });
     }
 
-    // Search Certificates
+    // 7. Search Certificates (DITAMBAHKAN: year, description)
     if (portfolioData?.certificates) {
         const certs = Array.isArray(portfolioData.certificates) ? portfolioData.certificates : [];
-
         certs.forEach((cert) => {
             const searchableText =
-                `${cert.name || ''} ${cert.issuer || ''} ${cert.description || ''}`.toLowerCase();
+                `${cert.name || ''} ${cert.issuer || ''} ${cert.year || ''} ${cert.description || ''}`.toLowerCase();
 
             if (searchableText.includes(q)) {
                 results.push({
@@ -188,7 +182,11 @@ function searchPortfolio(portfolioData, query) {
         });
     }
 
-    return results.slice(0, 15);
+    // Hapus duplikat jika ada (opsional, untuk keamanan)
+    const uniqueResults = results.filter((v, i, a) => a.findIndex((t) => t.id === v.id) === i);
+
+    // Kembalikan maksimal 20 hasil agar tidak membebani UI, tapi cukup banyak untuk pencarian global
+    return uniqueResults.slice(0, 20);
 }
 
 function groupByCategory(results) {
@@ -260,28 +258,23 @@ const TaskbarSearch = ({
         } else {
             setResults([]);
         }
-    }, [query, portfolioData]);
+    }, [query, portfolioData, recentSearches]);
 
     // Handle click outside
-    // Handle click outside - TAMBAHKAN exclusion logic untuk search button
     useEffect(() => {
         if (!isOpen) return;
-
         const handleClickOutside = (e) => {
             const searchButton = document.querySelector('[aria-label="Search"]');
             if (searchButton && searchButton.contains(e.target)) {
                 return;
             }
-
             if (panelRef.current && !panelRef.current.contains(e.target)) {
                 onClose?.();
             }
         };
-
         const timer = setTimeout(() => {
             document.addEventListener('mousedown', handleClickOutside);
         }, 100);
-
         return () => {
             clearTimeout(timer);
             document.removeEventListener('mousedown', handleClickOutside);
@@ -309,21 +302,120 @@ const TaskbarSearch = ({
     };
 
     const handleResultClick = (result) => {
-        // Save to recent searches
         if (query.trim() && !recentSearches.includes(query.trim())) {
             const updated = [query.trim(), ...recentSearches].slice(0, 5);
             setRecentSearches(updated);
             localStorage.setItem('recentSearches', JSON.stringify(updated));
         }
 
-        // Open File Explorer with the specific item
         if (onOpenFileExplorer) {
-            onOpenFileExplorer({
-                category: result.category.toLowerCase(),
-                app: result.type,
-                data: result.data,
-                folderPath: result.data?.folderCategory || null,
-            });
+            const category = result.category.toLowerCase();
+
+            // Map type dari TaskbarSearch → app/data format yang diexpect FileExplorerContent
+            let navigatePayload = { category };
+
+            switch (result.type) {
+                case 'skill':
+                    navigatePayload = {
+                        category,
+                        app: 'skill-item',
+                        data: {
+                            id: `skill-${result.data.folderCategory}-${result.name}`,
+                            name: result.name,
+                            app: 'skill-item',
+                            skillData: result.data,
+                            folderPath: result.data.folderCategory || null,
+                            folderCategory: result.data.folderCategory || null,
+                        },
+                    };
+                    break;
+
+                case 'project':
+                    navigatePayload = {
+                        category,
+                        app: 'project-detail',
+                        data: {
+                            id: `proj-${result.data.folderCategory}-${result.data.slug}`,
+                            name: result.name,
+                            app: 'project-detail',
+                            projectData: result.data,
+                            folderPath: result.data.folderCategory || null,
+                            folderCategory: result.data.folderCategory || null,
+                        },
+                    };
+                    break;
+
+                case 'experience':
+                    navigatePayload = {
+                        category,
+                        app: 'experience-detail',
+                        data: {
+                            id: `exp-${result.data.folderCategory}-${result.data.id}`,
+                            name: result.name,
+                            app: 'experience-detail',
+                            experienceData: result.data,
+                            folderPath: result.data.folderCategory || null,
+                            folderCategory: result.data.folderCategory || null,
+                        },
+                    };
+                    break;
+
+                case 'certificate':
+                    navigatePayload = {
+                        category,
+                        app: 'certificate-view',
+                        data: {
+                            id: `cert-${result.name.replace(/\s+/g, '-')}`,
+                            name: result.name,
+                            app: 'certificate-view',
+                            certificateData: result.data,
+                        },
+                    };
+                    break;
+
+                case 'education':
+                    navigatePayload = {
+                        category,
+                        app: 'education-detail',
+                        data: {
+                            id: 'education-file',
+                            name: result.name,
+                            app: 'education-detail',
+                            educationData: result.data,
+                        },
+                    };
+                    break;
+
+                case 'resume':
+                    navigatePayload = {
+                        category,
+                        app: 'resume',
+                        data: {
+                            id: 'resume-file',
+                            name: result.name,
+                            app: 'resume-view',
+                            resumeData: result.data,
+                        },
+                    };
+                    break;
+
+                case 'about':
+                    navigatePayload = {
+                        category,
+                        app: 'about',
+                        data: {
+                            id: 'about',
+                            name: 'About',
+                            app: 'about',
+                        },
+                    };
+                    break;
+
+                default:
+                    navigatePayload = { category };
+            }
+
+            onOpenFileExplorer(navigatePayload);
         }
 
         setQuery('');
@@ -370,7 +462,8 @@ const TaskbarSearch = ({
                                 type="text"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search apps, documents, and more..."
+                                onKeyDown={handleKeyDown}
+                                placeholder="Search apps, documents, tech stack, year, location..."
                                 className="flex-1 bg-transparent border-none outline-none text-gray-800 placeholder-gray-400 text-sm"
                                 autoFocus
                             />
@@ -487,11 +580,9 @@ const TaskbarSearch = ({
                                                     ({items.length})
                                                 </span>
                                             </div>
-
                                             {items.map((item, idx) => {
                                                 const globalIndex = results.indexOf(item);
                                                 const isSelected = globalIndex === selectedIndex;
-
                                                 return (
                                                     <button
                                                         key={item.id}
@@ -516,7 +607,6 @@ const TaskbarSearch = ({
                                                         >
                                                             {getFileIcon(category)}
                                                         </div>
-
                                                         <div className="flex-1 min-w-0">
                                                             <div className="text-[13px] font-medium text-gray-800 truncate">
                                                                 {item.name}
@@ -525,7 +615,6 @@ const TaskbarSearch = ({
                                                                 {item.subtitle}
                                                             </div>
                                                         </div>
-
                                                         <span
                                                             className="text-[10px] px-2 py-0.5 rounded-full font-medium flex-shrink-0"
                                                             style={{
@@ -541,7 +630,6 @@ const TaskbarSearch = ({
                                             })}
                                         </div>
                                     ))}
-
                                     <div className="text-center pt-3 border-t border-gray-200/50">
                                         <span className="text-[11px] text-gray-400">
                                             {results.length} result{results.length !== 1 ? 's' : ''}{' '}
