@@ -84,7 +84,7 @@ export const TASKBAR_STATIC_ICONS = [
     {
         id: 'instagram',
         icon: 'FaInstagram',
-        link: 'https://instagram.com/mr_l_18',
+        link: 'https://www.instagram.com/laode_mf18/',
         color: 'text-pink-500',
         tooltip: 'Instagram',
     },
